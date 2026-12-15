@@ -18,7 +18,9 @@ npm run check
 | --- | --- |
 | `desktop.mjs` | 本机 HTTP、模型转发与媒体范围请求 |
 | `project-store.mjs` | 项目、版本校验、历史和学习库保存 |
-| `assistant-mcp.mjs` | stdio MCP 与图片、项目工具 |
+| `assistant-mcp.mjs` | stdio MCP、选段与项目工具 |
+| `media-tools.mjs` | 限定授权时间，本机 FFmpeg 解码 |
+| `dist/model.mjs` / `dist/evidence.mjs` | 模型协议、证据校验、字幕时间映射 |
 | `link-import.mjs` | HTTPS 直链与公开分享页获取 |
 | `dist/app.js` | 项目准备、候选切点、API 批次与工作台 |
 | `dist/project-library.mjs` | 剧目分组、资料、搜索、收藏与题材汇总 |
@@ -44,3 +46,5 @@ npm run build:windows
 优先维持旧项目可打开、人工记录不被模型覆盖、复核状态随相关证据变化而失效。修改数据结构时补充迁移或兼容读取；修改切点时保留受影响旧记录与可恢复备份。
 
 浏览器中先用 `examples/` 的原创素材验证；接口流程使用本机模拟服务，真实付费测试由维护者按需要执行。测试不能将静帧推断标成已听核或已回看完整动态。
+
+可设置 GL_TEST_MEDIA 指向一段两秒以上的合成 MP4（含声音），配合 LAPIAN_FFMPEG 运行可选解码测试。

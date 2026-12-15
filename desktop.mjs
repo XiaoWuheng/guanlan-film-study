@@ -6,7 +6,7 @@ import {resolve,dirname,extname,relative,isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawn} from 'node:child_process';
 import {endpoint,VERSION} from './dist/core.mjs';
-import {listProjects,saveProject,restoreProjects,loadProject,deleteProject,connection,ROOT,readLearning,saveLearning,saveSelection} from './project-store.mjs';
+import {authorize,listProjects,saveProject,restoreProjects,loadProject,deleteProject,connection,ROOT,readLearning,saveLearning,saveSelection} from './project-store.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'dist');
 const port=Number(process.env.GUANLAN_PORT||8780),origin=`http://127.0.0.1:${port}`;
 function open(){if(!process.argv.includes('--no-open'))spawn('rundll32.exe',['url.dll,FileProtocolHandler',origin],{windowsHide:true,detached:true,stdio:'ignore'}).unref();}
@@ -32,11 +32,14 @@ const server=createServer(async(req,res)=>{try{
   if(url.pathname==='/api/import-link'){const input=await body(req),controller=new AbortController();req.on('aborted',()=>controller.abort());res.on('close',()=>{if(!res.writableEnded)controller.abort();});try{const value=await importVideoLink(input.url,{signal:controller.signal});return json(res,200,value);}catch(e){return json(res,400,{error:e.name==='AbortError'?'已停止链接导入':e.message});}}
   if(url.pathname==='/api/project'){const p=await body(req,180e6);await saveProject(p);return json(res,200,{ok:true});}
   if(url.pathname==='/api/restore'){const input=await body(req,510e6);await restoreProjects(input.projects);return json(res,200,{ok:true});}
-  if(url.pathname==='/api/analysis-selection')return json(res,200,await saveSelection(await body(req,8192)));
+  if(url.pathname==='/api/authorize')return json(res,200,await authorize(await body(req,8192)));
+  if(url.pathname==='/api/analysis-selection'){
+   const selection=await saveSelection(await body(req,8192));await authorize({...selection,partial:true});return json(res,200,selection);
+  }
   if(url.pathname==='/api/delete-project'){const input=await body(req);await deleteProject(input.id);return json(res,200,{ok:true});}
   if(url.pathname!=='/api/model')return json(res,404,{error:'不存在'});
   const input=await body(req),urlString=endpoint(input.endpoint);
-  if(typeof input.key!=='string'||!input.key||input.key.length>4096||!input.body||typeof input.body.model!=='string'||!Array.isArray(input.body.messages))return json(res,400,{error:'模型配置不完整'});
+  if(typeof input.key!=='string'||!input.key||input.key.length>4096||!input.body||typeof input.body.model!=='string'||!(urlString.endsWith('/responses')?Array.isArray(input.body.input):Array.isArray(input.body.messages)))return json(res,400,{error:'模型配置不完整'});
   const controller=new AbortController();res.on('close',()=>controller.abort());
   const upstream=await fetch(urlString,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+input.key},body:JSON.stringify(input.body),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(240000)])});
   if(!upstream.ok){await upstream.body?.cancel();return json(res,upstream.status,{error:'模型请求未成功，请检查服务商配置或额度'});}

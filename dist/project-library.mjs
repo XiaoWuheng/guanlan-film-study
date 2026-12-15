@@ -140,6 +140,7 @@ export function installProjectLibrary({$,storage,open,prepare,backup,remove,chan
       });
       saved.setAttribute('aria-pressed',String(Boolean(data.saved[group.key])));
       actions.append(button('打开学习',()=>open(group)),saved,button('资料',()=>editProfile(group)));
+      if(count>1)actions.append(button('整剧复盘',()=>studySeries(group)));
       if(p.series)actions.append(button('＋ 素材',()=>addMaterial(group)));
       if(!p.series)actions.append(button('继续分析',()=>prepare(p)),button('备份',()=>backup(p)),button('删除',()=>remove(p)));
       body.append(actions);card.append(body);box.append(card);
@@ -198,6 +199,25 @@ export function installProjectLibrary({$,storage,open,prepare,backup,remove,chan
         box.append(rankTable);
       }
     }
+  }
+
+  function studySeries(group){
+    const dialog=el('dialog',null,'learning-dialog'),head=el('div',null,'learning-heading');
+    head.append(el('h2',group.title+' · 整剧复盘'),button('关闭',()=>dialog.close()));dialog.append(head);
+    const episodes=group.episodes.filter(p=>mediaKind(p)==='episode');
+    for(const [i,p] of episodes.entries()){
+      const lesson=p.lessons||{},section=el('section',null,'series-lesson');
+      const hook=lesson.hook||{},beats=lesson.beats||[],last=beats.at(-1);
+      section.append(el('h3',mediaLabel(p)+' · '+p.shots.length+' 镜 · 均长 '+(p.meta.duration/p.shots.length).toFixed(2)+' 秒'));
+      for(const [label,value] of [['开场提问',hook.question],['兑现与悬置',hook.payoff],['情绪推进',beats.map(b=>b.title).filter(Boolean).join(' → ')],['片尾变化',last?.effect],['下一集开场',episodes[i+1]?.lessons?.hook?.question],['剪辑',lesson.editing],['声音',lesson.sound]]){
+       if(value)section.append(el('p',label+' · '+value));
+      }
+      if(!lesson.overview)section.append(el('p','本集尚未完成分析'));
+      if(lesson.needsReview||hook.needsReview)section.append(el('p','部分关联待复核'));
+      section.append(button('回看本集',()=>{dialog.close();return report(p,{time:0})}));
+      dialog.append(section);
+    }
+    dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
   }
 
   function editProfile(group) {

@@ -273,12 +273,13 @@ body:not(.viewing-home)>#home-page{display:none}
 @keyframes home-hero-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .home-hero>p{max-width:490px;margin:13px 0 24px;font-size:clamp(14px,1.5vw,16px);line-height:1.75;color:var(--muted)}
 .home-actions{display:flex;gap:11px;flex-wrap:wrap}
-.home-actions button{
+.home-actions :is(button,a){
   display:inline-flex;align-items:center;justify-content:space-between;gap:26px;
-  min-height:49px;min-width:150px;border-radius:10px;
+  min-height:49px;min-width:150px;border:1px solid var(--line);border-radius:10px;
   padding:8px 16px;background:var(--surface);color:var(--brand);font-weight:600;
 }
-.home-actions button span{font-size:15px;line-height:1}
+.home-actions :is(button,a) span{font-size:15px;line-height:1}
+#home-desktop-download{gap:12px}
 .home-actions .home-primary{min-width:176px;background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 8px 26px #6244ac38}
 #home-status{font-size:12px;margin:0 0 7px;color:var(--muted)}
 #home-status:empty{display:none}
@@ -293,15 +294,15 @@ body:not(.viewing-home)>#home-page{display:none}
 .home-entry::after{content:"";grid-area:1/2;align-self:center;width:6px;height:6px;border:solid var(--muted);border-width:1px 1px 0 0;transform:rotate(45deg);transition:translate .2s var(--home-ease)}
 .home-icon{grid-column:1;display:grid;place-items:center;width:34px;height:34px;margin-bottom:3px;border-radius:8px;color:var(--selected-text);background:var(--selected-bg)}
 .home-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
-#home-page button{transition:transform .24s var(--home-ease),background-color .2s ease,border-color .2s ease,box-shadow .24s var(--home-ease)}
+#home-page :is(button,#home-desktop-download){transition:transform .24s var(--home-ease),background-color .2s ease,border-color .2s ease,box-shadow .24s var(--home-ease)}
 #home-page :is(button,a):focus-visible{outline:2px solid var(--green);outline-offset:4px}
 @media(hover:hover){
-  .home-actions button:hover{background:var(--selected-bg);border-color:var(--selected-border);transform:translateY(-2px)}
+  .home-actions :is(button,a):hover{background:var(--selected-bg);border-color:var(--selected-border);transform:translateY(-2px)}
   .home-actions .home-primary:hover{background:var(--primary-hover);border-color:var(--primary-hover);box-shadow:0 10px 30px #6244ac4a}
   .home-entry:hover{border-color:var(--selected-border);background:var(--surface);box-shadow:0 11px 28px #35205b21;transform:translateY(-4px)}
   .home-entry:hover::after{translate:3px 0}
 }
-#home-page :is(.home-entry,.home-actions button,.home-preview-actions button):active{transform:scale(.98)}
+#home-page :is(.home-entry,.home-actions :is(button,a),.home-preview-actions button):active{transform:scale(.98)}
 #home-preview{
   width:min(100%,520px);padding:13px 15px;text-align:left;border:1px solid var(--line);border-radius:13px;
   background:#fcfbfff5;backdrop-filter:blur(14px);box-shadow:0 14px 40px #35205b26;
@@ -354,7 +355,7 @@ body:not(.viewing-home)>#home-page{display:none}
   #home-motion{width:31px}
   .home-hero{min-height:350px}
   .home-actions{gap:7px}
-  .home-actions button,.home-actions .home-primary{min-width:125px;min-height:44px;padding:7px 10px;gap:10px}
+  .home-actions :is(button,a),.home-actions .home-primary{min-width:125px;min-height:44px;padding:7px 10px;gap:10px}
   .home-entry strong{font-size:13px}
   .home-preview-body{grid-template-columns:94px minmax(0,1fr);gap:9px}
   #home-preview-video{width:94px;height:149px}
@@ -364,11 +365,19 @@ body:not(.viewing-home)>#home-page{display:none}
 #home-page[data-motion-paused] :is(.home-scene,.home-beam){animation-play-state:paused}
 #home-page[data-motion-paused] .home-hero h1{animation-play-state:running,paused}
 #home-page[data-motion-paused] :is(#home-preview,.home-actions){animation:none}
-#home-page[data-motion-paused] button,#home-page[data-motion-paused] .home-entry::after{transition:none}
-#home-page[data-motion-paused] :is(.home-entry,.home-actions button,.home-preview-actions button){transform:none}
+#home-page[data-motion-paused] :is(button,#home-desktop-download),#home-page[data-motion-paused] .home-entry::after{transition:none}
+#home-page[data-motion-paused] :is(.home-entry,.home-actions :is(button,a),.home-preview-actions button){transform:none}
 @media(prefers-reduced-motion:reduce){
   #home-page :is(.home-scene,.home-beam,.home-hero h1,#home-preview,.home-actions){animation:none}
   #home-page :is(#home-motion,.home-pointer){display:none}
-  #home-page button,#home-page .home-entry::after{transition:none}
-  #home-page :is(.home-entry,.home-actions button,.home-preview-actions button){transform:none}
+  #home-page :is(button,#home-desktop-download),#home-page .home-entry::after{transition:none}
+  #home-page :is(.home-entry,.home-actions :is(button,a),.home-preview-actions button){transform:none}
 }
+
+.workflow .mode-switch{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.workflow .mode-switch button{flex:1;padding:9px 4px;font-size:14px;min-width:0}
+.workflow .privacy-copy{margin:12px 0;line-height:1.7;color:#514664;font-size:14px}
+#protocol{width:100%;max-width:100%}
+#revoke{margin-top:8px}
+.series-lesson{padding:12px 0;border-top:1px solid var(--line);line-height:1.7}
+.series-lesson p{overflow-wrap:anywhere}

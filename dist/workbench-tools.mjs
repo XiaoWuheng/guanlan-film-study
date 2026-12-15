@@ -248,6 +248,7 @@ export function installWorkbench(api){
     }catch(err){error.textContent=err.message;error.hidden=false;}
    },'primary'));
   }
+  const comparisons=new Map();
   function methodCard(method){
    const project=byId.get(method.projectId),card=node('article',null,'method-card'),head=node('div',null,'method-card-heading'),labels=node('div',null,'method-labels');
    if(method.filmType)labels.append(node('span',method.filmType));
@@ -262,6 +263,12 @@ export function installWorkbench(api){
    details.append(node('summary','证据、边界与练习'));
    row(list,'原片证据',method.evidence);row(list,'作用与意图推断',method.reason);
    row(list,'边界与制作取舍',method.limits);row(list,'练习',method.practice);row(list,'标签',method.tags);
+   const related=comparisons.get(method.topic)||[];
+   const peer=related.find(x=>x.seriesId&&x.seriesId!==method.seriesId&&byId.has(x.projectId)&&!x.changed);
+   if(peer){
+    row(list,'跨剧对照 · '+peer.projectTitle+(peer.reviewed?'':'（待复核）'),[peer.method,peer.when,peer.limits].filter(Boolean).join('\n'));
+    list.append(button('回看对照镜头',()=>openMethod(peer),'quiet'));
+   }
    details.append(list);card.append(details);
    const actions=node('div',null,'method-card-actions');
    if(method.projectId)actions.append(button('回看来源',()=>openMethod(method)));
@@ -364,7 +371,10 @@ export function installWorkbench(api){
     if(!items.length)body.append(node('p',query?'没有匹配的参考资料。':'可添加剧本、拍剪图、作者分析和表格摘要。','learning-empty'));
     return;
    }
-   const items=allMethods().filter(method=>{
+   const methods=allMethods();
+   comparisons.clear();
+   for(const m of methods)if(m.topic){if(!comparisons.has(m.topic))comparisons.set(m.topic,[]);comparisons.get(m.topic).push(m);}
+   const items=methods.filter(method=>{
     if(film.value&&(method.filmType||noCategory)!==film.value)return false;
     if(topic.value&&(method.topic||noCategory)!==topic.value)return false;
     if(origin.value&&method.seriesId!==origin.value)return false;
@@ -408,7 +418,7 @@ export function installWorkbench(api){
  async function addResource(old=null){const edit=modal(old?'修改参考资料':'添加参考资料'),title=field(edit,'资料名称',old?.title||'',1),tags=field(edit,'分类与标签',old?.tags||'',1),kind=node('select');for(const x of ['作者分析','剧本','拍剪图','方法图','表格摘要','其他']){const o=node('option',x);o.value=x;kind.append(o);}kind.value=old?.kind||'作者分析';const kindLabel=node('label','资料类型');kindLabel.append(kind);edit.append(kindLabel);const text=field(edit,'文字内容 / 表格摘要',old?.text||'',6),file=node('input');file.type='file';file.accept='.txt,.md,.srt,.vtt,.png,.jpg,.jpeg,.webp,.pdf';let attachment=old?.dataUrl||'';const fileLabel=node('label','导入文字、图片或 PDF（单附件最多4MB）');fileLabel.append(file);edit.append(fileLabel);file.onchange=async()=>{try{const f=file.files[0];if(!f)return;if(f.size>4e6)throw Error('附件最多4MB，请压缩图片或摘取资料');if(!title.value)title.value=f.name;if(/\.(txt|md|srt|vtt)$/i.test(f.name)){text.value=await f.text();attachment='';}else{attachment=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(f);});}}catch(e){alert(e.message);file.value='';}};const select=node('select');const none=node('option','暂不关联项目');none.value='';select.append(none);for(const p of projects){const o=node('option',p.title);o.value=p.id;select.append(o);}select.value=old?.projectId||api.getActive()?.id||'';const pl=node('label','关联拉片项目');pl.append(select);edit.append(pl,button('保存资料',async()=>{const p=projects.find(p=>p.id===select.value),resource={id:old?.id||crypto.randomUUID(),title:title.value.trim(),tags:tags.value,kind:kind.value,text:text.value,dataUrl:attachment,projectId:p?.id||'',projectTitle:p?.title||'',updated:now()};await changeLibrary(current=>{const index=current.resources.findIndex(x=>x.id===resource.id);if(index>=0)current.resources[index]=resource;else current.resources.unshift(resource);});edit.close();},'primary'));}
  }
  $('undo-cut').onclick=async()=>{try{const current=await getProject();if(!undo||current.id!==undo.projectId||current.updated!==undo.after)throw Error('没有可立即撤销的调整，或已有后续修改。可使用调整前项目备份恢复。');api.backup(current);undo.before._expectedUpdated=current.updated;await saveProject(undo.before);undo=null;$('undo-cut').hidden=true;await api.openReport();api.status('已撤销上次局部镜头调整。');}catch(e){api.status(e.message,true);}};
- $('import-link').onclick=async()=>{if(!api.desktop())return api.status('公开链接导入由电脑端提供。请下载并启动 Windows 版；网页版仍可导入本机视频。',true);const value=$('source-link').value.trim();if(!value)return api.status('请先粘贴公开视频链接。',true);const b=$('import-link');b.disabled=true;api.setBusy(true);const abort=new AbortController();$('stop').onclick=()=>abort.abort();try{api.status('正在获取公开视频，下载与解析期间可以停止…');const r=await fetch('/api/import-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:value}),signal:abort.signal});const result=await r.json();if(!r.ok)throw Error(result.error||'链接导入失败');const response=await fetch(result.url,{signal:abort.signal});if(!response.ok)throw Error('读取已导入视频失败');await api.loadVideo(new File([await response.blob()],result.name,{type:result.mime}),true);api.setMedia({url:result.url,name:result.name,size:result.size,duration:null});api.status('公开视频已导入。核对画面与时长后准备镜头；来源链接随项目保存。');}catch(e){api.status(e.name==='AbortError'?'已停止链接导入。':e.message,true);}finally{b.disabled=false;api.setBusy(false);api.restoreStop();}};
+ $('import-link').onclick=async()=>{if(!api.desktop())return api.status('公开链接导入由电脑端提供。请下载并启动 Windows 版；网页版仍可导入本机视频。',true);const value=$('source-link').value.trim();if(!value)return api.status('请先粘贴公开视频链接。',true);const b=$('import-link');b.disabled=true;api.setBusy(true);const abort=new AbortController();$('stop').onclick=()=>abort.abort();try{api.status('正在获取公开视频，下载与解析期间可以停止…');const r=await fetch('/api/import-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:value}),signal:abort.signal});const result=await r.json();if(!r.ok)throw Error(result.error||'链接导入失败');const response=await fetch(result.url,{signal:abort.signal});if(!response.ok)throw Error('读取已导入视频失败');await api.loadVideo(new File([await response.blob()],result.name,{type:result.mime}),true);api.setMedia({url:result.url,name:result.name,size:result.size,duration:null});api.status('公开视频已导入。核对画面与时长后准备镜头；原始链接与提取码不写入项目。');}catch(e){api.status(e.name==='AbortError'?'已停止链接导入。':e.message,true);}finally{b.disabled=false;api.setBusy(false);api.restoreStop();}};
  return {learning,saveLearning,showLibrary,refreshLibrary:()=>showLibrary('',true),displayProject,collectLegacyNotes,restoreLegacyNotes,referenceContext:async p=>methodContext(p,await learning(true)),
   categoryHints:async()=>{
    const [lib,projects]=await Promise.all([learning(true),api.all()]);

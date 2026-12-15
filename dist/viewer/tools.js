@@ -55,7 +55,7 @@
      parent.postMessage({type:'guanlan-analysis-context',projectId:api.project.id,shotId:shot.id,start:from,end:to,direct},parentOrigin);dialog.close();
    };
    if(api.project.assistantDirect){
-     hint.textContent='设为当前任务后，可以请已连接的助手分析观澜选段。';dialog.append(hint,button('交给助手',()=>send(true),'primary'),button('复制任务',()=>send(false)));
+     hint.textContent='仅授权所选时段一小时。要保存在报告中，请对助手明确说「分析当前选段并写回」。';dialog.append(hint,button('授权选段',()=>send(true),'primary'),button('复制任务',()=>send(false)));
    }else dialog.append(hint,button('复制任务',()=>send(false),'primary'));
    dialog.append(button('关闭',()=>dialog.close()));
    dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();

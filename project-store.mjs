@@ -2,15 +2,16 @@ import {mkdir,readFile,writeFile,rename,readdir,unlink} from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash,randomUUID} from 'node:crypto';
+import {scopeOK,mergePartial,redact} from './dist/evidence.mjs';
 import {mergeResult} from './dist/core.mjs';
 import {emptyLearning,validateLearning,layoutKey} from './dist/study-tools.mjs';
 import {readProjectBackup} from './dist/project-backup.mjs';
 export const ROOT=dirname(fileURLToPath(import.meta.url)),DATA=resolve(ROOT,'data');
 function id(value){if(typeof value!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(value))throw Error('项目ID无效');return value;}
 async function atomic(path,value){await mkdir(DATA,{recursive:true});const tmp=path+'.'+randomUUID()+'.tmp';await writeFile(tmp,JSON.stringify(value),'utf8');await rename(tmp,path);}
-export function revision(p){return createHash('sha256').update(JSON.stringify([p.id,p.meta.sourceStart,p.meta.duration,p.shots.map(s=>[s.id,s.start,s.end,s.human]),p.scriptText,p.focus,p.methodIds,p.subtitleEdits])).digest('hex').slice(0,24);}
+export function revision(p){return createHash('sha256').update(JSON.stringify([p.updated,p.id,p.meta,p.shots.map(({images,...s})=>s),p.scriptText,p.focus,p.methodIds,p.subtitleEdits,p.lessons,p.screenplay])).digest('hex').slice(0,24);}
 let saveChain=Promise.resolve();
-export function saveProject(input){const p=structuredClone(input);const run=async()=>{id(p.id);if(!p.meta||!Array.isArray(p.shots)||!p.shots.length||p.shots.length>500||!p.updated)throw Error('项目格式错误');if(p._expectedUpdated){const prior=await loadProject(p.id);if(prior.updated!==p._expectedUpdated)throw Error('项目已有其他更新，请重新打开后修改，避免覆盖');delete p._expectedUpdated;}await atomic(resolve(DATA,id(p.id)+'.json'),p);return p;};const result=saveChain.catch(()=>{}).then(run);saveChain=result;return result;}
+export function saveProject(input){const p=structuredClone(input);delete p.sourceLink;const run=async()=>{id(p.id);if(!p.meta||!Array.isArray(p.shots)||!p.shots.length||p.shots.length>500||!p.updated)throw Error('项目格式错误');if(p._expectedUpdated||p._expectedRevision){const prior=await loadProject(p.id);if(p._expectedRevision&&revision(prior)!==p._expectedRevision)throw Error('项目已更新，请重新读取');delete p._expectedRevision;if(p._expectedUpdated&&prior.updated!==p._expectedUpdated)throw Error('项目已有其他更新，请重新打开后修改，避免覆盖');delete p._expectedUpdated;}await atomic(resolve(DATA,id(p.id)+'.json'),p);return p;};const result=saveChain.catch(()=>{}).then(run);saveChain=result;return result;}
 export function restoreProjects(items){
   const {projects}=readProjectBackup(items?.length===1&&!items[0]?.series?{type:'guanlan-project',version:1,project:items[0]}:{type:'guanlan-series',version:1,projects:items});
   const result=saveChain.catch(()=>{}).then(async()=>{
@@ -72,6 +73,20 @@ export async function listProjects(){await mkdir(DATA,{recursive:true});const fi
 export async function deleteProject(projectId){const p=await loadProject(projectId);await mkdir(resolve(DATA,'trash'),{recursive:true});await rename(resolve(DATA,id(projectId)+'.json'),resolve(DATA,'trash',id(projectId)+'_'+Date.now()+'.json'));return p.id;}
 export async function connection(){try{return JSON.parse(await readFile(resolve(DATA,'connection.json'),'utf8'));}catch{return {lastSeen:null,client:null};}}
 export async function touchConnection(client){await atomic(resolve(DATA,'connection.json'),{lastSeen:new Date().toISOString(),client:typeof client==='string'?client.slice(0,100):'MCP助手'});}
+const grants=resolve(DATA,'permissions');
+export async function authorize({projectId,start,end,revoke=false,partial=false}){
+ const p=await loadProject(projectId);
+ if(!revoke&&(typeof partial!=="boolean"||!scopeOK({start,end},{start:0,end:p.meta.duration})||!partial&&(start!==0||end!==p.meta.duration)))throw Error('授权区间无效');
+ const grant=revoke?{}:{projectId,start,end,partial,expires:Date.now()+3600000,revision:revision(p)};
+ await mkdir(grants,{recursive:true});await atomic(resolve(grants,id(projectId)+'.json'),grant);
+ return {ok:true};
+}
+export async function permission(p){
+ const path=resolve(grants,id(p.id)+'.json');
+ const grant=await readFile(path,'utf8').then(JSON.parse).catch(()=>null);
+ if(grant?.projectId!==p.id||grant.expires<Date.now()||grant.revision!==revision(p))throw Error('请在工作台重新授权此项目或选段，授权一小时，内容变化后失效。');
+ return grant;
+}
 const selectionFile=resolve(DATA,'.analysis-selection.json');
 export async function saveSelection(input){
   const project=await loadProject(input.projectId),{start,end}=input;
@@ -83,7 +98,9 @@ export async function readSelection(){
   try{
     const selection=JSON.parse(await readFile(selectionFile,'utf8')),project=await loadProject(selection.projectId);
     const shotIds=project.shots.filter(shot=>shot.end>selection.start&&shot.start<selection.end).map(shot=>shot.id);
-    return shotIds.length?{...selection,shotIds,revision:revision(project)}:null;
+    const grant=await permission(project);return shotIds.length&&grant.partial&&scopeOK(selection,grant)?{...selection,shotIds,revision:revision(project)}:null;
   }catch(error){if(error.code==='ENOENT')return null;throw error;}
 }
-export async function submitAnalysis(projectId,result,expectedRevision){const p=await loadProject(projectId);if(revision(p)!==expectedRevision)throw Error('素材或人工记录已更改，请重新读取项目后分析');const next=mergeResult(p,result);next._expectedUpdated=p.updated;next.analysisSource='助手直连';await mkdir(resolve(DATA,'history'),{recursive:true});await writeFile(resolve(DATA,'history',id(p.id)+'_'+Date.now()+'.json'),JSON.stringify(p),'utf8');await saveProject(next);return {projectId:p.id,status:next.status,updated:next.updated,shots:next.shots.length};}
+export async function submitAnalysis(projectId,result,expectedRevision,partial=false){const p=await loadProject(projectId);if(revision(p)!==expectedRevision)throw Error('素材或人工记录已更改，请重新读取项目后分析');const grant=await permission(p);if(grant.partial!==partial)throw Error('提交范围与工作台授权不符');
+const next=partial?mergePartial(p,result,grant):mergeResult(p,result);
+next._expectedRevision=expectedRevision;next._expectedUpdated=p.updated;next.analysisSource='助手直连';await mkdir(resolve(DATA,'history'),{recursive:true});await writeFile(resolve(DATA,'history',id(p.id)+'_'+Date.now()+'.json'),JSON.stringify(redact(p)),'utf8');await saveProject(next);return {methodWarning:next.lessons?.methodWarning,projectId:p.id,status:next.status,updated:next.updated,shots:next.shots.length};}

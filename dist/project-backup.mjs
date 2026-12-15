@@ -1,3 +1,4 @@
+import {redact,scopeOK} from './evidence.mjs';
 import {cleanProfile,mediaKind,mediaNumber,profileKey} from './project-library.mjs';
 
 const idPattern=/^[A-Za-z0-9_-]{1,100}$/;
@@ -14,6 +15,7 @@ export function validateProject(project) {
   for(const shot of p.shots){
     if(!shot||typeof shot.id!=='string'||!shot.id||ids.has(shot.id)||!Number.isFinite(shot.start)||!Number.isFinite(shot.end)||Math.abs(shot.start-end)>.001
       ||shot.end<=shot.start||!Number.isFinite(shot.duration)||Math.abs(shot.duration-(shot.end-shot.start))>.001||!Array.isArray(shot.images)||shot.images.some(src=>typeof src!=='string'||!imagePattern.test(src)))throw Error('项目镜头数据无效');
+    for(const key of ['av','insights'])if(shot[key]!=null&&(!Array.isArray(shot[key])||shot[key].some(r=>!r||!scopeOK(r,shot)||typeof r.note!=='string'||key==='av'&&!['audio','motion'].includes(r.kind))))throw Error('无效的区间证据');
     ids.add(shot.id);end=shot.end;
   }
   if(Math.abs(end-meta.duration)>.02)throw Error('项目镜头没有覆盖研究段');
@@ -43,7 +45,7 @@ export function validateProject(project) {
 
 export function projectBackup(projects,profile,collect) {
   const copies=projects.map(project=>{
-    const copy=collect(project);
+    const copy=redact(collect(project));
     delete copy._expectedUpdated;
     return copy;
   });

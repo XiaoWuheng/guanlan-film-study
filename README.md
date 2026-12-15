@@ -6,7 +6,7 @@
 
 边看原片边拆镜头，复盘开场钩子、情绪推进和剪辑节奏。
 
-[在线使用](https://guanlan-film-study-jz.quirky-wolf-4804.chatgpt.site/) · [下载 Windows 免安装版](https://github.com/XiaoWuheng/guanlan-film-study/releases/download/v0.5.0/Guanlan-Film-Study-0.5.0-Windows-x64.zip) · [v0.5.0 发布页](https://github.com/XiaoWuheng/guanlan-film-study/releases/tag/v0.5.0) · [快速上手](docs/QUICKSTART.md) · [连接 AI](docs/AI-CONNECTION.md)
+[在线使用](https://guanlan-film-study-jz.xiao2512ran.chatgpt.site/) · [下载 Windows 免安装版](https://github.com/XiaoWuheng/guanlan-film-study/releases/download/v0.6.0/Guanlan-Film-Study-0.6.0-Windows-x64.zip) · [v0.6.0 发布页](https://github.com/XiaoWuheng/guanlan-film-study/releases/tag/v0.6.0) · [快速上手](docs/QUICKSTART.md) · [连接 AI](docs/AI-CONNECTION.md)
 
 [更新记录](CHANGELOG.md)
 · [MIT 开源许可](LICENSE)
@@ -47,15 +47,15 @@
 
 ### Windows 免安装版
 
-1. 下载 [Windows x64 ZIP](https://github.com/XiaoWuheng/guanlan-film-study/releases/download/v0.5.0/Guanlan-Film-Study-0.5.0-Windows-x64.zip) 并解压整个文件夹。
+1. 下载 [Windows x64 ZIP](https://github.com/XiaoWuheng/guanlan-film-study/releases/download/v0.6.0/Guanlan-Film-Study-0.6.0-Windows-x64.zip) 并解压整个文件夹。
 2. 双击 `启动观澜.vbs`，浏览器会打开工作台。
 3. 点「看一段示例」试看片和切镜，或点「开始拉片」导入自己的视频。
 
-包内附带运行组件，双击即可使用。AI 分析可连接自己的助手或模型 API。源码压缩包和校验值可在 [v0.5.0 发布页](https://github.com/XiaoWuheng/guanlan-film-study/releases/tag/v0.5.0) 获取。
+包内附带运行组件，双击即可使用。AI 分析可连接自己的助手或模型 API。源码压缩包和校验值可在 [v0.6.0 发布页](https://github.com/XiaoWuheng/guanlan-film-study/releases/tag/v0.6.0) 获取。
 
 ### 网页版
 
-打开 [观澜网页版 v0.5.0](https://guanlan-film-study-jz.quirky-wolf-4804.chatgpt.site/)，点「看一段示例」即可体验原片与镜头同步。网页项目保存在当前浏览器，模型连接取决于服务商是否允许浏览器请求。也可按[从源码运行](#从源码运行)在本机启动。
+打开 [观澜网页版 v0.6.0](https://guanlan-film-study-jz.xiao2512ran.chatgpt.site/)，点「看一段示例」即可体验原片与镜头同步。网页项目保存在当前浏览器，模型连接取决于服务商是否允许浏览器请求。也可按[从源码运行](#从源码运行)在本机启动。
 
 | 能力 | 网页版 | Windows 电脑端 |
 | --- | --- | --- |
@@ -93,8 +93,8 @@
 
 ## AI 怎么接
 
-- **已有 AI 助手**：Windows 工作台提供本机 MCP。连接后，助手可读取项目和当前选段并将分析写回报告。
-- **自己配置 API**：填写兼容 Chat Completions、支持图片输入的模型地址、模型名与 API Key。
+- **已有 AI 助手** 通过 Windows 工作台连接 MCP。准备镜头后选择「连接助手」，点击「授权并复制任务」。只分析一段时，从报告「AI 分析 → 交给助手」授权选段。助手只能读取当前已授权项目，修改项目后需重新授权。授权一小时失效，可在工作台提前撤销。已传给助手的内容无法通过撤销取回。
+- **自己配置 API** 先选「模型 API」，确认接收方和范围后才发送。Chat Completions、Responses 图片使用图文。Responses 视听还需要服务支持客户端 video_read，按请求传送研究段的画面和可解码原声。原片文件留在本机。浏览器无法解码音轨或文件大于 256 MB 时没有声音输入，可先在本机裁段。每批视听最多六轮请求，补译另计。
 - **暂不连接 AI**：仍可回看片段、校正镜头、写人工观察、整理参考和导出已有内容。
 
 助手订阅不会自动变成 API Key，工具也不会自动借用平台登录凭证。调用可能产生费用，开始前会显示预计请求和图片数量。配置示例与兼容范围见 [AI 连接说明](docs/AI-CONNECTION.md)。
@@ -130,7 +130,7 @@
 
 项目默认保存在当前设备。网页版使用浏览器存储；电脑端同时保存在本机 `data/`。电脑端只监听 `127.0.0.1`。
 
-使用 API 时，采样图、字幕、剧本、学习要求及主动选用的方法会发送到你配置的服务商。Key 只在本次页面和请求中使用，不写入项目、学习库、导出报告或源码。参考附件不会自动发给模型。
+默认本地学习。授权在线分析后，采样图、字幕、剧本、人工观察、学习要求与选用的方法会发送给指定服务商。视听模式还可发送所研究时段内的连续画面和声音。Key 仅本次页面使用。
 
 公开源码和发布包不包含个人影片、项目、笔记、模型凭据或个人历史。更多说明见 [数据与能力说明](docs/DATA-AND-LIMITS.md)。
 
@@ -159,7 +159,7 @@ npm run build:windows    # Windows 下生成免安装 ZIP 和 SHA256
 
 欢迎在 [Issues](https://github.com/XiaoWuheng/guanlan-film-study/issues) 报告问题或提出学习场景，也欢迎提交 PR。复现问题时请使用原创、公开许可或脱敏片段，提供版本、操作步骤、预期与实际结果。
 
-优先改进方向：切点校正体验、音轨与完整动态证据、模型兼容性、字幕校对和跨项目方法检索。路线见 [ROADMAP](ROADMAP.md)，贡献步骤见 [CONTRIBUTING](CONTRIBUTING.md)。
+下一步重点评测不同服务商、音轨和动态证据覆盖率、字幕校对与跨项目检索。详见 [路线图](ROADMAP.md)。
 
 ## 相关项目与致谢
 

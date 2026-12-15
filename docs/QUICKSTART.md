@@ -2,7 +2,7 @@
 
 ## 1. 打开工作台
 
-Windows 用户可从 [v0.5.0 发布页](https://github.com/XiaoWuheng/guanlan-film-study/releases/tag/v0.5.0) 下载免安装包，解压整个文件夹后双击 `启动观澜.vbs`。也可用 Node.js 24+ 从源码运行 `npm start`，或按[构建说明](DEVELOPMENT.md)打包。
+Windows 用户可从 [v0.6.0 发布页](https://github.com/XiaoWuheng/guanlan-film-study/releases/tag/v0.6.0) 下载免安装包，解压整个文件夹后双击 `启动观澜.vbs`。也可用 Node.js 24+ 从源码运行 `npm start`，或按[构建说明](DEVELOPMENT.md)打包。
 
 从旧版升级时，先备份项目和学习库，再关闭旧工作台。新版启动后可恢复备份并关联原片。
 
@@ -24,8 +24,8 @@ Windows 用户可从 [v0.5.0 发布页](https://github.com/XiaoWuheng/guanlan-fi
 
 ## 4. 选择分析方式
 
-- 有支持本机 MCP 与图片工具返回的助手：按右上角配置连接，要求助手分析当前项目。
-- 有视觉模型 API：填写地址、模型名和 Key，核对预计调用量后开始。
+- 准备镜头后选择「连接助手」，点击「授权并复制任务」。只分析一段时，从报告「AI 分析 → 交给助手」授权选段。助手只能读取当前已授权项目，修改项目后需重新授权。授权一小时失效，可在工作台提前撤销。已传给助手的内容无法通过撤销取回。
+- 先选「模型 API」，确认接收方和范围后才发送。Chat Completions、Responses 图片使用图文。Responses 视听还需要服务支持客户端 video_read，按请求传送研究段的画面和可解码原声。原片文件留在本机。浏览器无法解码音轨或文件大于 256 MB 时没有声音输入，可先在本机裁段。每批视听最多六轮请求，补译另计。
 - 暂不接 AI：直接写人工观察和学习笔记。
 
 失败或停止后可继续已完成批次。完成的镜头会跳过，待补镜头和全片总结按实际需要处理。AI 结果是草稿。
